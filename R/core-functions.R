@@ -597,8 +597,18 @@ find_possible_distribution <- function(parameters, seed = NULL, values_only = FA
 #'   instead returns a list containing two elements: a logical `passed` flag
 #'   and a numeric vector `values` containing the relevant means.
 #' @param quiet Suppress warnings.
+#' @param min_val,max_val (Optional) Scale minimum and maximum, as integers. If both are
+#'   provided, a mean outside the scale fails the test, and only means that fall within
+#'   the scale are returned. This is mostly useful for automated checks of many results.
 #'
-#' @details Logical-only requests compare interval endpoints without enumerating
+#' @details The GRIM test can only detect errors if the number of observations
+#'   *multiplied by the number of items* is smaller than 10 to the power of the
+#'   number of decimal places reported. For means reported to two decimal places,
+#'   that requires fewer than 100 observations for single-item measures, but fewer
+#'   than 20 observations for the average of five items. In larger samples, every mean
+#'   passes. `GRIM_test()` then issues a warning, because `TRUE` carries no information.
+#'
+#'   Logical-only requests compare interval endpoints without enumerating
 #'   possible means. Value and list requests stop if more than one million
 #'   candidates would need enumeration. Inputs beyond reliable integer
 #'   arithmetic also stop with an informative error.
@@ -618,25 +628,40 @@ find_possible_distribution <- function(parameters, seed = NULL, values_only = FA
 #' # To get a detailed list containing both the logical result and the values
 #' GRIM_test(mean = 5.19, n_obs = 28, return_list = TRUE)
 #'
+#' # With the scale limits, impossible means outside the scale also fail
+#' GRIM_test(mean = 5.25, n_obs = 20, min_val = 1, max_val = 5)
+#'
 #' @references
 #' \insertRef{brown2017grim}{rsprite2}
 
 
 GRIM_test <- function(mean, n_obs, m_prec = NULL, n_items = 1,
-                      return_values = FALSE, return_list = FALSE, quiet = FALSE) {
+                      return_values = FALSE, return_list = FALSE, quiet = FALSE,
+                      min_val = NULL, max_val = NULL) {
   assert_number(mean, finite = TRUE)
   assert_count(n_obs, positive = TRUE)
   assert_count(n_items, positive = TRUE)
+  assert_int(min_val, null.ok = TRUE)
+  assert_int(max_val, null.ok = TRUE)
+  if (xor(is.null(min_val), is.null(max_val))) stop("Supply both `min_val` and `max_val`, or neither.")
+  if (!is.null(min_val)) assert_int(max_val, lower = min_val)
   assert_flag(return_values)
   assert_flag(return_list)
   assert_flag(quiet)
-  if (is.null(m_prec)) m_prec <- .infer_prec(mean)
+  prec_inferred <- is.null(m_prec)
+  if (prec_inferred) m_prec <- .infer_prec(mean)
   .assert_reported(mean, m_prec, "mean")
   effective_n <- n_obs * n_items
   .assert_exact_integer(c(effective_n, mean * effective_n))
 
-  if (effective_n > 10^m_prec && !quiet) {
-    warning("The sample size (* number of items) is too big compared to the precision of the reported mean. The GRIM test is only meaningful when N < 10 ^ precision (e.g. N < 100 for single-items means reported to two decimal places).")
+  if (effective_n >= 10^m_prec && !quiet) {
+    whole <- function(x) format(x, big.mark = ",", scientific = FALSE)
+    warning("The sample size (", whole(n_obs), " observations x ", n_items, " item(s) = ", whole(effective_n),
+            ") is too big for the GRIM test to detect errors in a mean reported to ", m_prec,
+            " decimal place(s). GRIM is only informative when observations x items < ", whole(10^m_prec),
+            " (e.g., for means reported to two decimal places: N < 100 for *single-item* measures, ",
+            "but N < 20 for the average of five items).",
+            if (prec_inferred) " If the reported mean ended in zero, set `m_prec` to the number of decimal places reported.")
   }
 
   offset <- floor(mean)
@@ -645,13 +670,23 @@ GRIM_test <- function(mean, n_obs, m_prec = NULL, n_items = 1,
   lower <- ceiling((centred_mean - half_step - rSprite.dust) * effective_n)
   upper <- floor((centred_mean + half_step + rSprite.dust) * effective_n)
   .assert_exact_integer(c(lower, upper))
+  limits <- c(-Inf, Inf)
+  if (!is.null(min_val)) {
+    limits <- (c(min_val, max_val) - offset) * effective_n
+    lower <- max(lower, limits[1])
+    upper <- min(upper, limits[2])
+    if (!quiet && (mean < min_val || mean > max_val)) {
+      warning("The mean is outside the possible scale range (min_val to max_val).")
+    }
+  }
   passed <- lower <= upper
   if (!return_values && !return_list) return(passed)
 
   if (passed) {
     values <- offset + .integer_sequence(lower, upper) / effective_n
   } else {
-    neighbours <- c(floor(centred_mean * effective_n), ceiling(centred_mean * effective_n)) / effective_n
+    neighbours <- c(floor(centred_mean * effective_n), ceiling(centred_mean * effective_n))
+    neighbours <- pmin(pmax(neighbours, limits[1]), limits[2]) / effective_n
     candidates <- sort(unique(c(round_down(neighbours, m_prec), round_up(neighbours, m_prec))))
     distances <- abs(candidates - centred_mean)
     values <- offset + candidates[abs(distances - min(distances)) < rSprite.dust]
@@ -847,7 +882,7 @@ boundary_test <- function(sd, n_obs, mean, min_val, max_val,
 #'
 #' This function tests whether a given standard deviation (with a specific precision)
 #' can result from a sample of a given size based on integer responses to one or more
-#' items. The test was first proposed by [Anaya (2016)](https://peerj.com/preprints/2400/); here, the algorithm
+#' items. The test was first proposed by [Anaya (2016)](https://doi.org/10.7287/peerj.preprints.2400v1); here, the algorithm
 #' developed by [Allard (2018)](https://aurelienallard.netlify.app/post/anaytic-grimmer-possibility-standard-deviations/) is used,
 #' extended by Aurélien Allard to support multi-item scales.
 #'
