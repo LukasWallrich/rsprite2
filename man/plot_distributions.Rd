@@ -28,7 +28,7 @@ A ggplot2 object that can be styled with functions such as \code{\link[ggplot2]{
 }
 \description{
 This plots distributions identified by \code{\link{find_possible_distributions}} using ggplot2.
-They can be shown as histograms or as \href{https://towardsdatascience.com/what-why-and-how-to-read-empirical-cdf-123e2b922480}{cumulative distributions (ECDF) plots}. The latter give
+They can be shown as histograms or as \href{https://en.wikipedia.org/wiki/Empirical_distribution_function}{cumulative distributions (ECDF) plots}. The latter give
 more information, yet not all audiences are familiar with them.
 }
 \details{

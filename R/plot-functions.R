@@ -1,7 +1,7 @@
 #' Plot distributions
 #'
 #' This plots distributions identified by \code{\link{find_possible_distributions}} using ggplot2.
-#' They can be shown as histograms or as \href{https://towardsdatascience.com/what-why-and-how-to-read-empirical-cdf-123e2b922480}{cumulative distributions (ECDF) plots}. The latter give
+#' They can be shown as histograms or as \href{https://en.wikipedia.org/wiki/Empirical_distribution_function}{cumulative distributions (ECDF) plots}. The latter give
 #' more information, yet not all audiences are familiar with them.
 #'
 #' @param distributions Nonempty tibble with a list-column `distribution` containing nonempty, finite numeric vectors, and an identifier (`id`), typically as returned from \code{\link{find_possible_distributions}}. Density plots require at least two distinct responses in each distribution.
