@@ -909,6 +909,10 @@ boundary_test <- function(sd, n_obs, mean, min_val, max_val,
 #' different conventions for rounding ties. A reported SD of zero therefore
 #' also includes small positive SDs that round to zero.
 #'
+#' R drops trailing zeros, so a mean reported as 3.40 needs `m_prec = 2`. Otherwise, it is
+#' treated as 3.4, which covers all exact means from 3.35 to 3.45, so that impossible SDs
+#' are more likely to pass.
+#'
 #' @return A logical scalar by default. With `return_values = TRUE`, a numeric
 #'   vector of compatible unrounded SDs; an empty vector always means failure.
 #'   With `return_list = TRUE`, a list with `passed` and `values` components.
@@ -943,6 +947,7 @@ GRIMMER_test <- function(mean, sd, n_obs, m_prec = NULL, sd_prec = NULL,
   assert_flag(return_values)
   assert_flag(return_list)
   assert_flag(quiet)
+  supplied_m_prec <- m_prec
   if (is.null(m_prec)) m_prec <- .infer_prec(mean)
   if (is.null(sd_prec)) sd_prec <- .infer_prec(sd)
   .assert_reported(mean, m_prec, "mean")
@@ -957,7 +962,8 @@ GRIMMER_test <- function(mean, sd, n_obs, m_prec = NULL, sd_prec = NULL,
     if (!quiet) warning("With a single observation, SD is undefined. Returning FALSE.")
     return(result(FALSE))
   }
-  if (!GRIM_test(mean, n_obs, m_prec, n_items, quiet = quiet)) {
+  # Pass on whether the precision was supplied, for the warning about dropped trailing zeros
+  if (!GRIM_test(mean, n_obs, supplied_m_prec, n_items, quiet = quiet)) {
     if (!quiet) warning("GRIM test failed - so GRIMMER also fails.")
     return(result(FALSE))
   }

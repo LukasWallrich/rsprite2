@@ -76,6 +76,10 @@ mean 2 and SD 2.0, although these statistics pass GRIMMER.
 Both endpoints of each reporting interval are accepted to accommodate
 different conventions for rounding ties. A reported SD of zero therefore
 also includes small positive SDs that round to zero.
+
+R drops trailing zeros, so a mean reported as 3.40 needs \code{m_prec = 2}. Otherwise, it is
+treated as 3.4, which covers all exact means from 3.35 to 3.45, so that impossible SDs
+are more likely to pass.
 }
 \examples{
 # A sample of 18 integers with mean 3.44 cannot have an SD of 2.47.

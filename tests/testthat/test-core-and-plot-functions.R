@@ -82,6 +82,11 @@ test_that("GRIMMER works as expected", {
   expect_true(GRIMMER_test(5.21, 1.6, 28))
   expect_false(GRIMMER_test(3.44, 2.47, 18))
 
+  # A mean of 3.40 entered without precision is treated as 3.4, with a warning
+  expect_false(GRIMMER_test(3.4, 1.23, 40, m_prec = 2))
+  expect_warning(expect_true(GRIMMER_test(3.4, 1.23, 40)), "ended in zero, set `m_prec`")
+  expect_warning(GRIMMER_test(3.4, 1.23, 40, m_prec = 1), "sample size.*too big.*five items\\)\\.$")
+
   # Fails if underlying GRIM test fails
   expect_warning(
     expect_false(GRIMMER_test(5.19, 1.5, n_obs = 28)),
