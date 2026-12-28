@@ -12,7 +12,9 @@ This update corrects errors in version 0.2.1 that could lead to wrong test resul
 
 ## R CMD check results
 
-0 errors | 0 warnings | 0 notes
+0 errors | 0 warnings | 0 notes on GitHub Actions
+
+The local check gives one note because HTML validation is skipped (the installed 'tidy' is too old).
 
 ## Reverse dependencies
 
