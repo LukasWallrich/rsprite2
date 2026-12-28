@@ -882,7 +882,7 @@ boundary_test <- function(sd, n_obs, mean, min_val, max_val,
 #'
 #' This function tests whether a given standard deviation (with a specific precision)
 #' can result from a sample of a given size based on integer responses to one or more
-#' items. The test was first proposed by [Anaya (2016)](https://doi.org/10.7287/peerj.preprints.2400v1); here, the algorithm
+#' items. The test was first proposed by Anaya (2016, \doi{10.7287/peerj.preprints.2400v1}); here, the algorithm
 #' developed by [Allard (2018)](https://aurelienallard.netlify.app/post/anaytic-grimmer-possibility-standard-deviations/) is used,
 #' extended by Aurélien Allard to support multi-item scales.
 #'
