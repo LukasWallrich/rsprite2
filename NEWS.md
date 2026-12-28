@@ -22,7 +22,7 @@ This release corrects errors in version 0.2.1 that could give wrong answers in o
 
 ## Changes that can affect existing code
 
-* **Means that end in zero now need `m_prec`.** R drops trailing zeros, so that 3.40 is treated as 3.4. Version 0.2.1 tested only the exact mean closest to 3.4 and therefore usually still gave the verdict for 3.40. `GRIMMER_test()` now considers all means that round to 3.4, so that impossible SDs are more likely to pass unless `m_prec = 2` is set. A warning points this out where it matters.
+* **Means that end in zero now need `m_prec`.** R drops trailing zeros, so that 3.40 is treated as 3.4. Version 0.2.1 tested only the exact mean closest to 3.4 and therefore usually still gave the verdict for 3.40. `GRIMMER_test()` and `set_parameters()` now consider all means that round to 3.4, so that many more impossible SDs pass unless `m_prec = 2` is set. `GRIMMER_test()` warns about this, but `set_parameters()` does not.
 * The same `seed` leads to different samples than in version 0.2.1. Setting a `seed` no longer changes the state of the random number generator outside the function.
 * Halfway values are accepted whichever way they were rounded, both when testing statistics and when searching for samples.
 * `iterations` counts the adjustments made to the SD, so it is 0 if the first candidate fits. Failed searches return the closest sample found, with its own mean and SD.
