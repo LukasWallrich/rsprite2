@@ -15,14 +15,14 @@ This release corrects errors in version 0.2.1 that could give wrong answers in o
 
 ## New features
 
-* `boundary_test()` tests whether an SD is possible given the mean, sample size and scale limits. This was previously only available as part of `GRIMMER_test()`.
+* `boundary_test()` checks whether an SD falls within the bounds for the mean, sample size and scale limits. Values inside the bounds can still be impossible. This was previously only available as part of `GRIMMER_test()`.
 * `GRIM_test()` accepts `min_val` and `max_val`, so that means outside the scale fail (#2).
 * `GRIM_test()` and `GRIMMER_test()` can return a list with the verdict and the compatible values (`return_list = TRUE`), and `GRIMMER_test()` can return the compatible SDs (`return_values = TRUE`). Warnings can be suppressed with `quiet = TRUE`.
 * The warning that a sample is too large for the GRIM test now refers to the number of observations multiplied by the number of items, and also appears when that product is exactly at the limit, for example 100 observations with two decimal places (#1).
 
 ## Changes that can affect existing code
 
-* **Means that end in zero now need `m_prec`.** R drops trailing zeros, so that 3.40 is treated as 3.4. Version 0.2.1 tested only the exact mean closest to 3.4 and therefore usually still gave the verdict for 3.40. `GRIMMER_test()` and `set_parameters()` now consider all means that round to 3.4, so that many more impossible SDs pass unless `m_prec = 2` is set. `GRIMMER_test()` warns about this, but `set_parameters()` does not.
+* **Means that end in zero now need `m_prec`.** R drops trailing zeros, so that 3.40 is treated as 3.4. Version 0.2.1 tested only the exact mean closest to 3.4 and therefore usually still gave the verdict for 3.40. `GRIMMER_test()` and `set_parameters()` now consider all means that round to 3.4, so that many more impossible SDs pass unless `m_prec = 2` is set. `GRIMMER_test()` warns about this when the sample size times the number of items is at least 10 to the power of the inferred precision. `set_parameters()` does not warn.
 * The same `seed` leads to different samples than in version 0.2.1. Setting a `seed` no longer changes the state of the random number generator outside the function.
 * Halfway values are accepted whichever way they were rounded, both when testing statistics and when searching for samples.
 * `iterations` counts the adjustments made to the SD, so it is 0 if the first candidate fits. Failed searches return the closest sample found, with its own mean and SD.

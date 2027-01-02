@@ -14,7 +14,9 @@
 #' reported rather than possible range), you can use the shortcut `restrictions_minimum = "range"`. Finally,
 #' for multi-item scales, name the response as precisely as needed to identify it. Exact lattice
 #' matches take priority; rounded names are also accepted if they identify a unique response
-#' (e.g., `list("1.67" = 0)` when `n_items = 3`). Ambiguous shorthand and duplicate restrictions
+#' (e.g., `list("1.67" = 0)` when `n_items = 3`). Decimal names retain trailing zeroes.
+#' For three items, 4/3 rounds to 1.3 at one place and 1.33 at two, so "1.30" is invalid.
+#' Ambiguous shorthand and duplicate restrictions
 #' are rejected. Counts must be nonnegative integers, with their sum no greater than `n_obs`.
 #'
 #' @param mean The mean of the distribution
@@ -89,7 +91,8 @@ set_parameters <- function(mean, sd, n_obs, min_val, max_val,
            "For details, see ?GRIMMER_test.")
     }
     sd_limits <- .sd_limits(n_obs, mean, min_val, max_val, m_prec, sd_prec, n_items, quiet = TRUE)
-    if (any(!is.finite(sd_limits)) || sd < sd_limits[1] || sd > sd_limits[2]) {
+    reported <- round(sd, sd_prec)
+    if (any(!is.finite(sd_limits)) || reported < sd_limits[1] || reported > sd_limits[2]) {
       stop("The standard deviation is outside the possible range, given the other parameters. ",
            "It should be between ", sd_limits[1], " and ", sd_limits[2], ".")
     }
@@ -131,13 +134,20 @@ set_parameters <- function(mean, sd, n_obs, min_val, max_val,
   assert_list(restrictions, names = "named", .var.name = label)
   indices <- vapply(seq_along(restrictions), function(i) {
     assert_count(restrictions[[i]], .var.name = paste0(label, "[[", i, "]]"))
-    value <- suppressWarnings(as.numeric(names(restrictions)[i]))
+    key <- trimws(names(restrictions)[i])
+    value <- suppressWarnings(as.numeric(key))
     if (length(value) != 1L || !is.finite(value)) {
       stop("Invalid names in ", label, ": response names must be finite numbers.")
     }
     matches <- which(.equalish(possible_values, value))
     # Accept a rounded response name only when its supplied precision is unambiguous.
-    if (!length(matches)) matches <- which(.equalish(round(possible_values, .infer_prec(value)), value))
+    if (!length(matches)) {
+      # Unlike numeric statistics, a decimal response name retains trailing zeroes.
+      precision <- if (grepl("^[+-]?[0-9]*[.][0-9]+$", key)) {
+        nchar(sub(".*[.]", "", key))
+      } else .infer_prec(value)
+      matches <- which(.equalish(round(possible_values, precision), value))
+    }
     if (length(matches) != 1L) {
       stop("Invalid names in ", label, ": '", names(restrictions)[i],
            "' must identify exactly one possible response value; use more decimal places if needed.")
@@ -148,7 +158,8 @@ set_parameters <- function(mean, sd, n_obs, min_val, max_val,
   ordering <- order(indices)
   indices <- indices[ordering]
   restrictions <- restrictions[ordering]
-  names(restrictions) <- as.character(possible_values[indices])
+  names(restrictions) <- vapply(possible_values[indices], format, character(1),
+                                digits = 15, trim = TRUE, decimal.mark = ".")
   list(restrictions = restrictions, indices = indices)
 }
 
@@ -180,6 +191,9 @@ set_parameters <- function(mean, sd, n_obs, min_val, max_val,
 #' A successful search supplies one compatible reconstruction. Search failure does not prove
 #' impossibility, and the frequencies with which reconstructions are found do not estimate
 #' probabilities for the original data. Rounding ties are accepted in either direction.
+#' If the search cannot initialise a sample with the requested mean, it stops
+#' with an error before trying to match the SD. This can also happen with
+#' feasible restrictions.
 #'
 #' @param parameters List of parameters, see \code{\link{set_parameters}}
 #' @param n_distributions The target number of distributions to return.
@@ -277,6 +291,9 @@ find_possible_distributions <- function(parameters, n_distributions = 10, seed =
 #' A successful search supplies one compatible reconstruction. Search failure does not prove
 #' impossibility, and the frequencies with which reconstructions are found do not estimate
 #' probabilities for the original data. Rounding ties are accepted in either direction.
+#' If the search cannot initialise a sample with the requested mean, it stops
+#' with an error before trying to match the SD. This can also happen with
+#' feasible restrictions.
 #'
 #' @param parameters List of parameters, see \code{\link{set_parameters}}
 #' @param seed An integer to use as the seed for random number generation. Set this in scripts to ensure reproducibility.
@@ -290,7 +307,8 @@ find_possible_distributions <- function(parameters, n_distributions = 10, seed =
 #' \item{sd}{The SD of the distribution that was found (success) / that came closest (failure) - numeric}
 #' \item{iterations}{The number of SD adjustments attempted; zero if the initial candidate succeeds.
 #' On failure, this is the total attempted, even if the closest candidate was found earlier.}
-#' If `values_only = TRUE`, then the distribution is returned if one was found, and NULL if it failed.
+#' With `values_only = TRUE`, the function returns the distribution on success
+#' and NULL if the SD search fails. An initialisation error still stops the search.
 #'
 #' @examples
 #' sprite_parameters <- set_parameters(mean = 2.2, sd = 1.3, n_obs = 20,
@@ -608,6 +626,7 @@ find_possible_distribution <- function(parameters, seed = NULL, values_only = FA
 #'   than 20 observations for the average of five items. In larger samples, every mean
 #'   passes. `GRIM_test()` then issues a warning, because `TRUE` carries no information.
 #'
+#'   A mean exactly halfway between two reports is compatible with either.
 #'   Logical-only requests compare interval endpoints without enumerating
 #'   possible means. Value and list requests stop if more than one million
 #'   candidates would need enumeration. Inputs beyond reliable integer
@@ -651,7 +670,7 @@ GRIM_test <- function(mean, n_obs, m_prec = NULL, n_items = 1,
   prec_inferred <- is.null(m_prec)
   if (prec_inferred) m_prec <- .infer_prec(mean)
   .assert_reported(mean, m_prec, "mean")
-  effective_n <- n_obs * n_items
+  effective_n <- as.double(n_obs) * n_items
   .assert_exact_integer(c(effective_n, mean * effective_n))
 
   if (effective_n >= 10^m_prec && !quiet) {
@@ -664,11 +683,10 @@ GRIM_test <- function(mean, n_obs, m_prec = NULL, n_items = 1,
             if (prec_inferred) " If the reported mean ended in zero, set `m_prec` to the number of decimal places reported.")
   }
 
-  offset <- floor(mean)
-  centred_mean <- round(mean - offset, m_prec)
-  half_step <- 0.5 * 10^-m_prec
-  lower <- ceiling((centred_mean - half_step - rSprite.dust) * effective_n)
-  upper <- floor((centred_mean + half_step + rSprite.dust) * effective_n)
+  offset <- round(mean)
+  bounds <- .mean_bounds(mean, m_prec, effective_n)
+  lower <- bounds[1]
+  upper <- bounds[2]
   .assert_exact_integer(c(lower, upper))
   limits <- c(-Inf, Inf)
   if (!is.null(min_val)) {
@@ -685,11 +703,12 @@ GRIM_test <- function(mean, n_obs, m_prec = NULL, n_items = 1,
   if (passed) {
     values <- offset + .integer_sequence(lower, upper) / effective_n
   } else {
+    centred_mean <- round(mean - offset, m_prec)
     neighbours <- c(floor(centred_mean * effective_n), ceiling(centred_mean * effective_n))
     neighbours <- pmin(pmax(neighbours, limits[1]), limits[2]) / effective_n
     candidates <- sort(unique(c(round_down(neighbours, m_prec), round_up(neighbours, m_prec))))
     distances <- abs(candidates - centred_mean)
-    values <- offset + candidates[abs(distances - min(distances)) < rSprite.dust]
+    values <- offset + candidates[distances <= min(distances) + 4 * .Machine$double.eps]
     if (!quiet && !return_list) {
       warning("Mean ", mean, " fails GRIM test - closest consistent value(s): ",
               paste(values, collapse = ", "))
@@ -765,20 +784,22 @@ GRIM_test_old <- function(mean, n_obs, m_prec = NULL, n_items = 1, return_values
 # Helpers ---------------------------------------------------------------
 round_down <- function(number, decimals, tolerance = rSprite.dust) {
   p <- 10^decimals
-  is_halfway <- abs((number * p - floor(number * p)) - 0.5) < tolerance
-  ifelse(is_halfway, floor(number * p) / p, round(number, digits = decimals))
+  scaled <- number * p
+  is_halfway <- is.finite(scaled) & abs(scaled - floor(scaled) - 0.5) < tolerance
+  ifelse(is_halfway, floor(scaled) / p, round(number, digits = decimals))
 }
 round_up <- function(number, decimals, tolerance = rSprite.dust) {
   p <- 10^decimals
-  is_halfway <- abs((number * p - floor(number * p)) - 0.5) < tolerance
-  ifelse(is_halfway, ceiling(number * p) / p, round(number, digits = decimals))
+  scaled <- number * p
+  is_halfway <- is.finite(scaled) & abs(scaled - floor(scaled) - 0.5) < tolerance
+  ifelse(is_halfway, ceiling(scaled) / p, round(number, digits = decimals))
 }
 
 
 # Closed-interval SD limits --------------------------------------------
 .sd_limits <- function(n_obs, mean, min_val, max_val,
                        m_prec = NULL, sd_prec = NULL,
-                       n_items = 1, quiet = FALSE, tol = rSprite.dust) {
+                       n_items = 1, quiet = FALSE) {
   if (is.null(m_prec)) m_prec <- .infer_prec(mean)
   if (is.null(sd_prec)) sd_prec <- m_prec
   if (!GRIM_test(mean, n_obs, m_prec, n_items, quiet = quiet)) {
@@ -791,12 +812,11 @@ round_up <- function(number, decimals, tolerance = rSprite.dust) {
   }
 
   # Translate the scale before taking squares, preserving the integer lattice.
-  width <- (max_val - min_val) * n_items
-  centre <- round(mean - min_val, m_prec) * n_obs * n_items
-  radius <- (0.5 * 10^-m_prec + tol) * n_obs * n_items
-  .assert_exact_integer(c(width, n_obs * width, centre))
-  totals <- .integer_sequence(max(0, ceiling(centre - radius)),
-                             min(n_obs * width, floor(centre + radius)))
+  width <- (as.double(max_val) - min_val) * n_items
+  effective_n <- as.double(n_obs) * n_items
+  .assert_exact_integer(c(width, n_obs * width))
+  bounds <- .mean_bounds(mean, m_prec, effective_n) + (round(mean) - min_val) * effective_n
+  totals <- .integer_sequence(max(0, bounds[1]), min(n_obs * width, bounds[2]))
   if (!length(totals)) return(c(NA_real_, NA_real_))
   if (width == 0) return(c(0, 0))
 
@@ -827,8 +847,7 @@ round_up <- function(number, decimals, tolerance = rSprite.dust) {
 #' theoretically possible for a given sample size and mean, assuming responses are bounded
 #' by a minimum and maximum scale value. It provides a simple TRUE/FALSE
 #' check. Note that SDs within this range may still be impossible due to their granularity,
-#' so for samples where the sample size (x number of items) is below 10 to the power of the
-#' precision of the reported SD, this should only be a precursor to `GRIMMER_test()`
+#' so use `GRIMMER_test()` to check the arithmetic conditions as well.
 #'
 #' @inheritParams set_parameters
 #' @param quiet Suppress warnings.
@@ -875,7 +894,8 @@ boundary_test <- function(sd, n_obs, mean, min_val, max_val,
   if (anyNA(sd_range) && !quiet) warning("No SD range is defined for the supplied mean and sample size.")
   if (return_range) return(sd_range)
   if (anyNA(sd_range)) return(FALSE)
-  sd >= sd_range[1] - rSprite.dust && sd <= sd_range[2] + rSprite.dust
+  reported <- round(sd, sd_prec)
+  reported >= sd_range[1] && reported <= sd_range[2]
 }
 
 #' GRIMMER test for standard deviation
@@ -975,49 +995,40 @@ GRIMMER_test <- function(mean, sd, n_obs, m_prec = NULL, sd_prec = NULL,
   # Subtract an integer response offset before computing sums of squares.
   # Integer translation preserves the parity constraint and avoids cancellation
   # when the input scale has a large offset.
-  offset <- floor(mean)
-  centred_mean <- round(mean - offset, m_prec)
-  effective_n <- n_obs * n_items
-  half_mean <- 0.5 * 10^-m_prec + rSprite.dust
-  totals <- .integer_sequence(ceiling((centred_mean - half_mean) * effective_n),
-                              floor((centred_mean + half_mean) * effective_n))
+  bounds <- .mean_bounds(mean, m_prec, as.double(n_obs) * n_items)
+  totals <- .integer_sequence(bounds[1], bounds[2])
   half_sd <- 0.5 * 10^-sd_prec
   lower_sd <- max(0, sd - half_sd)
   upper_sd <- sd + half_sd
+  lower_ss <- (n_obs - 1) * (lower_sd * n_items)^2
+  upper_ss <- (n_obs - 1) * (upper_sd * n_items)^2
+  .assert_exact_integer(c(lower_ss, upper_ss))
   values <- list()
   candidate_count <- 0
   for (total in totals) {
-    squared_mean <- total^2 / n_obs
-    lower_ss <- (n_obs - 1) * (lower_sd * n_items)^2 + squared_mean
-    upper_ss <- (n_obs - 1) * (upper_sd * n_items)^2 + squared_mean
-    .assert_exact_integer(c(total, lower_ss, upper_ss))
-    tolerance <- max(rSprite.dust, 8 * .Machine$double.eps * max(lower_ss, upper_ss))
-    lower <- ceiling(lower_ss - tolerance)
-    upper <- floor(upper_ss + tolerance)
-    # For this total, adjacent integer item sums give the smallest possible
-    # sum of squares. This also rules out zero SD for off-lattice means.
-    q <- floor(total / n_obs)
-    k <- total - q * n_obs
-    minimum_ss <- (n_obs - k) * q^2 + k * (q + 1)^2
-    lower <- max(lower, minimum_ss)
-    lower <- lower + ((round(total) - lower) %% 2)
+    # At fixed total, adjacent integer item sums minimise the centred
+    # sum of squares. Every other sum differs by an even integer, since
+    # x^2 and x have the same parity. Work with that difference to avoid
+    # cancellation when the variance is small.
+    k <- total %% n_obs
+    minimum <- k * (n_obs - k) / n_obs
+    tolerance <- 8 * .Machine$double.eps * max(minimum, upper_ss)
+    lower <- 2 * max(0, ceiling((lower_ss - minimum - tolerance) / 2))
+    upper <- 2 * floor((upper_ss - minimum + tolerance) / 2)
     if (lower > upper) next
-    # Apply the same SD rounding check in every return mode. At an integer
-    # boundary, the sum-of-squares tolerance can include a candidate just
-    # outside the SD interval, particularly when the SD is close to zero.
-    first_sd <- sqrt(max(0, (lower - squared_mean) / (n_obs - 1))) / n_items
-    if (first_sd < lower_sd - rSprite.dust) lower <- lower + 2
-    if (lower > upper) next
-    first_sd <- sqrt(max(0, (lower - squared_mean) / (n_obs - 1))) / n_items
-    if (!.rounding_compatible(first_sd, sd, sd_prec)) next
+    candidate_sd <- function(excess) sqrt((minimum + excess) / (n_obs - 1)) / n_items
+    # The outward tolerance can admit a neighbour just below the interval.
+    while (lower <= upper && candidate_sd(lower) < lower_sd &&
+           !.rounding_compatible(candidate_sd(lower), sd, sd_prec)) {
+      lower <- lower + 2
+    }
+    if (lower > upper || !.rounding_compatible(candidate_sd(lower), sd, sd_prec)) next
     if (!return_values && !return_list) return(result(TRUE))
     candidate_count <- candidate_count + floor((upper - lower) / 2) + 1
     .assert_candidate_count(candidate_count)
-    sums_of_squares <- .integer_sequence(lower, upper, by = 2)
-    candidate_sd <- sqrt(pmax(0, (sums_of_squares - squared_mean) /
-                                  (n_obs - 1))) / n_items
-    matches <- .rounding_compatible(candidate_sd, sd, sd_prec)
-    values[[length(values) + 1L]] <- candidate_sd[matches]
+    candidates <- candidate_sd(.integer_sequence(lower, upper, by = 2))
+    matches <- .rounding_compatible(candidates, sd, sd_prec)
+    values[[length(values) + 1L]] <- candidates[matches]
   }
   values <- sort(unique(as.numeric(unlist(values, use.names = FALSE))))
   result(length(values) > 0, values)

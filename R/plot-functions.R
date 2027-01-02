@@ -18,7 +18,7 @@
 #'
 #' @return A ggplot2 object that can be styled with functions such as \code{\link[ggplot2]{labs}} or \code{\link[ggplot2]{theme_linedraw}}
 
-#' @examples
+#' @examplesIf all(vapply(c("tibble", "tidyr", "ggplot2", "rlang", "scales"), requireNamespace, logical(1), quietly = TRUE))
 #' sprite_parameters <- set_parameters(mean = 2.2, sd = 1.3, n_obs = 20,
 #'                                     min_val = 1, max_val = 5)
 #'

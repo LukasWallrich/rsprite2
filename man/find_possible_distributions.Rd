@@ -42,6 +42,9 @@ created with \code{\link{set_parameters}}
 A successful search supplies one compatible reconstruction. Search failure does not prove
 impossibility, and the frequencies with which reconstructions are found do not estimate
 probabilities for the original data. Rounding ties are accepted in either direction.
+If the search cannot initialise a sample with the requested mean, it stops
+with an error before trying to match the SD. This can also happen with
+feasible restrictions.
 }
 \examples{
 

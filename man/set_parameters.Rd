@@ -67,7 +67,9 @@ specify that the minimum and maximum values appear at least once (for instance w
 reported rather than possible range), you can use the shortcut \code{restrictions_minimum = "range"}. Finally,
 for multi-item scales, name the response as precisely as needed to identify it. Exact lattice
 matches take priority; rounded names are also accepted if they identify a unique response
-(e.g., \code{list("1.67" = 0)} when \code{n_items = 3}). Ambiguous shorthand and duplicate restrictions
+(e.g., \code{list("1.67" = 0)} when \code{n_items = 3}). Decimal names retain trailing zeroes.
+For three items, 4/3 rounds to 1.3 at one place and 1.33 at two, so "1.30" is invalid.
+Ambiguous shorthand and duplicate restrictions
 are rejected. Counts must be nonnegative integers, with their sum no greater than \code{n_obs}.
 }
 \examples{

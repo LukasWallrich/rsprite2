@@ -73,7 +73,7 @@ test_that("reconstruction uses inclusive rounding intervals", {
   }
   p <- set_parameters(1.72, 1.6, 40, -1, 4, n_items = 3, m_prec = 2, sd_prec = 2)
   res <- find_possible_distributions(p, 5, seed = 5)
-  for (i in seq_len(nrow(res))) {
+  for (i in seq_along(res$distribution)) {
     expect_true(.rounding_compatible(mean(res$distribution[[i]]), p$mean, p$m_prec))
     expect_identical(res$mean[i], mean(res$distribution[[i]]))
     expect_identical(res$sd[i], sd(res$distribution[[i]]))
@@ -137,8 +137,8 @@ test_that("stopping counts repeated failures and failures after success", {
                            return_tibble = FALSE, return_failures = TRUE)), "last 10 attempts")
   expect_identical(as_list$distribution, result$distribution)
   expect_identical(as_list$outcome, result$outcome)
-  expect_equal(nrow(result), 2)
-  for (i in seq_len(nrow(result))) {
+  expect_length(result$distribution, 2)
+  for (i in seq_along(result$distribution)) {
     expect_identical(result$sd[i], sd(result$distribution[[i]]))
     expect_identical(result$mean[i], mean(result$distribution[[i]]))
   }
@@ -193,7 +193,9 @@ test_that("parameter validation and zero requested distributions are explicit", 
   expect_error(set_parameters(2, 1, 10, 1, 3, m_prec = 309, dont_test = TRUE))
   expect_error(set_parameters(2.12, 1, 10, 1, 3, m_prec = 1, dont_test = TRUE))
   p <- set_parameters(2, 1, 10, 1, 3)
-  expect_equal(nrow(find_possible_distributions(p, 0)), 0)
+  if (requireNamespace("tibble", quietly = TRUE)) {
+    expect_equal(nrow(find_possible_distributions(p, 0)), 0)
+  }
   expect_length(find_possible_distributions(p, 0, return_tibble = FALSE)$distribution, 0)
   expect_error(find_possible_distribution(p, values_only = NA))
   expect_error(find_possible_distributions(p, return_tibble = c(TRUE, FALSE)))

@@ -30,7 +30,7 @@ jobs:
       - uses: r-lib/actions/setup-pandoc@v2
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:
-          extra-packages: any::rcmdcheck, any::roxygen2, any::cffr, any::covr
+          extra-packages: any::rcmdcheck, any::roxygen2, any::cffr, any::covr, any::xml2
           needs: check
 
       - name: Document
@@ -44,8 +44,15 @@ jobs:
       - name: Test coverage
         if: github.event_name == 'push'
         run: |
-          covr::codecov()
+          covr::to_cobertura(covr::package_coverage())
         shell: Rscript {0}
+
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'push'
+        with:
+          name: coverage
+          path: cobertura.xml
+          if-no-files-found: error
 
       - name: Commit generated documentation
         if: github.event_name == 'push'
@@ -60,6 +67,28 @@ jobs:
             git commit -m 'Documentation'
             git push origin HEAD:"${GITHUB_REF_NAME}"
           fi
+
+  # Only this push-only job needs an identity to upload to the protected branch.
+  coverage:
+    needs: document-and-dispatch
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: coverage
+      - uses: codecov/codecov-action@v5
+        with:
+          use_oidc: true
+          files: cobertura.xml
+          disable_search: true
+          fail_ci_if_error: true
 
   platforms:
     name: ${{ matrix.os }} (${{ matrix.r }})

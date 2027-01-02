@@ -22,7 +22,8 @@ Unless \code{values_only = TRUE}, a list with:
 \item{sd}{The SD of the distribution that was found (success) / that came closest (failure) - numeric}
 \item{iterations}{The number of SD adjustments attempted; zero if the initial candidate succeeds.
 On failure, this is the total attempted, even if the closest candidate was found earlier.}
-If \code{values_only = TRUE}, then the distribution is returned if one was found, and NULL if it failed.
+With \code{values_only = TRUE}, the function returns the distribution on success
+and NULL if the SD search fails. An initialisation error still stops the search.
 }
 \description{
 This function aims to find a possible distribution that would give rise to
@@ -33,6 +34,9 @@ best created with \code{\link{set_parameters}}
 A successful search supplies one compatible reconstruction. Search failure does not prove
 impossibility, and the frequencies with which reconstructions are found do not estimate
 probabilities for the original data. Rounding ties are accepted in either direction.
+If the search cannot initialise a sample with the requested mean, it stops
+with an error before trying to match the SD. This can also happen with
+feasible restrictions.
 }
 \examples{
 sprite_parameters <- set_parameters(mean = 2.2, sd = 1.3, n_obs = 20,

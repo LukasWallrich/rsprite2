@@ -39,6 +39,7 @@ identical. Scale endpoints and complete bars are retained. Empty inputs
 produce an informative error.
 }
 \examples{
+\dontshow{if (all(vapply(c("tibble", "tidyr", "ggplot2", "rlang", "scales"), requireNamespace, logical(1), quietly = TRUE))) withAutoprint(\{ # examplesIf}
 sprite_parameters <- set_parameters(mean = 2.2, sd = 1.3, n_obs = 20,
                                     min_val = 1, max_val = 5)
 
@@ -49,5 +50,5 @@ plot_distributions(poss, plot_type = "ecdf")
 
 # Separate plot for each distribution
 plot_distributions(poss, plot_type = "ecdf", facets = TRUE)
-
+\dontshow{\}) # examplesIf}
 }

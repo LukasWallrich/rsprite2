@@ -65,6 +65,7 @@ that requires fewer than 100 observations for single-item measures, but fewer
 than 20 observations for the average of five items. In larger samples, every mean
 passes. \code{GRIM_test()} then issues a warning, because \code{TRUE} carries no information.
 
+A mean exactly halfway between two reports is compatible with either.
 Logical-only requests compare interval endpoints without enumerating
 possible means. Value and list requests stop if more than one million
 candidates would need enumeration. Inputs beyond reliable integer
