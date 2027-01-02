@@ -231,7 +231,7 @@ if (requireNamespace("tibble", quietly = TRUE)) {
 
 req_packages <- c("ggplot2", "tidyr", "tibble", "scales")
 
-if (all(requireNamespace(req_packages, quietly = TRUE))) {
+if (all(vapply(req_packages, requireNamespace, logical(1), quietly = TRUE))) {
   p <- plot_distributions(poss, plot_type = "ecdf")
 
   test_that("ecdf plot is produced", {

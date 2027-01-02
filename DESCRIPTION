@@ -27,7 +27,7 @@ Language: en-GB
 Roxygen: list(markdown = TRUE)
 Suggests: 
     ggplot2,
-    testthat (>= 3.0.0),
+    testthat (>= 3.2.1),
     tibble,
     tidyr,
     rlang,

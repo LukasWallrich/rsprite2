@@ -9,3 +9,4 @@
 ^CRAN-RELEASE$
 ^CRAN-SUBMISSION$
 ^README\.Rmd$
+^\.git$

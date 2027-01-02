@@ -2,14 +2,25 @@
 # explicit precision because R numeric scalars do not retain them.
 .infer_prec <- function(x) {
   assert_number(x, finite = TRUE)
-  value <- format(abs(x), scientific = FALSE, digits = 15, trim = TRUE)
+  value <- format(abs(x), scientific = FALSE, digits = 15, trim = TRUE, decimal.mark = ".")
   if (!grepl(".", value, fixed = TRUE)) return(0L)
   nchar(sub("^[^.]*\\.", "", value))
 }
 
-.rounding_compatible <- function(actual, reported, precision, tol = rSprite.dust) {
-  abs(actual - reported) <= 0.5 * 10^-precision +
-    pmax(tol, 4 * .Machine$double.eps * pmax(abs(actual), abs(reported)))
+# A fixed absolute tolerance can span several reporting intervals.
+.rounding_compatible <- function(actual, reported, precision) {
+  error <- 4 * .Machine$double.eps * pmax(abs(actual), abs(reported))
+  abs(actual - reported) <= 0.5 * 10^-precision + error
+}
+
+# All three screens need the same inclusive integer totals. Centre near
+# zero before multiplying so the tolerance does not grow with scale offset.
+.mean_bounds <- function(mean, precision, effective_n) {
+  fraction <- round(mean - round(mean), precision)
+  half <- 0.5 * 10^-precision
+  error <- 4 * .Machine$double.eps * (abs(fraction) + half)
+  c(ceiling((fraction - half - error) * effective_n),
+    floor((fraction + half + error) * effective_n))
 }
 
 .assert_reported <- function(x, precision, name) {
@@ -17,7 +28,7 @@
   if (precision > 308) {
     stop("`", name, "` precision must be at most 308 decimal places.", call. = FALSE)
   }
-  if (abs(x - round(x, precision)) > max(rSprite.dust, abs(x) * .Machine$double.eps)) {
+  if (abs(x - round(x, precision)) > 4 * abs(x) * .Machine$double.eps) {
     stop("`", name, "` has more decimal places than its specified precision.", call. = FALSE)
   }
 }

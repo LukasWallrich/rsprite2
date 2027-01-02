@@ -92,7 +92,7 @@ find_possible_distribution(sprite_parameters)
 ```
 
 If these means and standard deviations had been reported to two decimal
-places, they might be 2.20 and 1.33. NB: Given that trailing zeroes are
+places, they might be 2.20 and 1.32. NB: Given that trailing zeroes are
 ignored by R, you need to *specify the precision if mean or standard
 deviation ends in 0*.
 

@@ -54,8 +54,7 @@ This function tests whether a given standard deviation is within the range that 
 theoretically possible for a given sample size and mean, assuming responses are bounded
 by a minimum and maximum scale value. It provides a simple TRUE/FALSE
 check. Note that SDs within this range may still be impossible due to their granularity,
-so for samples where the sample size (x number of items) is below 10 to the power of the
-precision of the reported SD, this should only be a precursor to \code{GRIMMER_test()}
+so use \code{GRIMMER_test()} to check the arithmetic conditions as well.
 }
 \examples{
 
