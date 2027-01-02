@@ -11,7 +11,9 @@ GRIM_test(
   n_items = 1,
   return_values = FALSE,
   return_list = FALSE,
-  quiet = FALSE
+  quiet = FALSE,
+  min_val = NULL,
+  max_val = NULL
 )
 }
 \arguments{
@@ -40,6 +42,10 @@ instead returns a list containing two elements: a logical \code{passed} flag
 and a numeric vector \code{values} containing the relevant means.}
 
 \item{quiet}{Suppress warnings.}
+
+\item{min_val, max_val}{(Optional) Scale minimum and maximum, as integers. If both are
+provided, a mean outside the scale fails the test, and only means that fall within
+the scale are returned. This is mostly useful for automated checks of many results.}
 }
 \value{
 The return type depends on the arguments. By default, a logical scalar
@@ -52,6 +58,13 @@ result from a sample of a given size based on integer responses to one or more
 items. The test is based on Brown & Heathers (2017).
 }
 \details{
+The GRIM test can only detect errors if the number of observations
+\emph{multiplied by the number of items} is smaller than 10 to the power of the
+number of decimal places reported. For means reported to two decimal places,
+that requires fewer than 100 observations for single-item measures, but fewer
+than 20 observations for the average of five items. In larger samples, every mean
+passes. \code{GRIM_test()} then issues a warning, because \code{TRUE} carries no information.
+
 Logical-only requests compare interval endpoints without enumerating
 possible means. Value and list requests stop if more than one million
 candidates would need enumeration. Inputs beyond reliable integer
@@ -66,6 +79,9 @@ GRIM_test(mean = 5.19, n_obs = 28, return_values = TRUE)
 
 # To get a detailed list containing both the logical result and the values
 GRIM_test(mean = 5.19, n_obs = 28, return_list = TRUE)
+
+# With the scale limits, impossible means outside the scale also fail
+GRIM_test(mean = 5.25, n_obs = 20, min_val = 1, max_val = 5)
 
 }
 \references{

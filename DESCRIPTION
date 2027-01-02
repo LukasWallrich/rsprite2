@@ -1,6 +1,6 @@
 Package: rsprite2
 Title: Identify Distributions that Match Reported Sample Parameters (SPRITE)
-Version: 0.2.1.9002
+Version: 0.3.0
 Authors@R: 
     c(person(given = "Lukas",
            family = "Wallrich",
@@ -19,13 +19,12 @@ Description: The SPRITE algorithm creates possible distributions of discrete res
     based on reported sample parameters, such as mean, standard deviation and range 
     (Heathers et al., 2018, <doi:10.7287/peerj.preprints.26968v1>). This package implements it, 
     drawing heavily on the code for Nick Brown's 'rSPRITE' Shiny app <https://shiny.ieis.tue.nl/sprite/>. 
-    In addition, it supports the modeling of distributions based on multi-item (Likert-type) 
+    In addition, it supports the modelling of distributions based on multi-item (Likert-type) 
     scales and the use of restrictions on the frequency of particular responses.
 License: MIT + file LICENSE
 Encoding: UTF-8
-LazyData: true
+Language: en-GB
 Roxygen: list(markdown = TRUE)
-RoxygenNote: 7.3.2
 Suggests: 
     ggplot2,
     testthat (>= 3.0.0),
@@ -40,3 +39,4 @@ Imports:
     checkmate,
     Rdpack
 RdMacros: Rdpack
+Config/roxygen2/version: 8.1.0

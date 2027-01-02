@@ -31,10 +31,61 @@ test_that("GRIM works as expected", {
   )
 })
 
+test_that("GRIM sample size warning refers to observations times items", {
+  expect_no_warning(GRIM_test(2.55, 99))
+  expect_warning(GRIM_test(2.55, 100), "100 observations x 1 item\\(s\\) = 100")
+  expect_warning(GRIM_test(2.55, 100), "N < 100 for \\*single-item\\* measures")
+  expect_no_warning(GRIM_test(2.55, 20, n_items = 4))
+  expect_warning(GRIM_test(2.55, 20, n_items = 5), "20 observations x 5 item\\(s\\) = 100")
+  # Dropped trailing zeros are a common reason for the warning
+  expect_warning(GRIM_test(2.5, 20), "ended in zero, set `m_prec`")
+  expect_no_warning(GRIM_test(2.5, 20, m_prec = 2))
+  # The warning appears exactly when every mean passes
+  means <- seq(1, 2, by = 0.01)
+  passes <- function(n) all(vapply(means, GRIM_test, NA, n_obs = n, m_prec = 2, quiet = TRUE))
+  expect_true(passes(100))
+  expect_false(passes(99))
+})
+
+test_that("GRIM optionally checks the scale range", {
+  expect_true(GRIM_test(5.25, 20))
+  expect_warning(expect_false(GRIM_test(5.25, 20, min_val = 1, max_val = 5)), "outside the possible scale")
+  expect_false(GRIM_test(0.95, 20, min_val = 1, max_val = 5, quiet = TRUE))
+  expect_true(GRIM_test(4.95, 20, min_val = 1, max_val = 5))
+  expect_true(GRIM_test(1, 20, m_prec = 2, min_val = 1, max_val = 5))
+  expect_true(GRIM_test(5, 20, m_prec = 2, min_val = 1, max_val = 5))
+  expect_false(GRIM_test(4.96, 20, min_val = 1, max_val = 5))
+
+  # Closest and possible means stay within the scale, in every return mode
+  expect_equal(GRIM_test(5.25, 20, return_values = TRUE, min_val = 1, max_val = 5, quiet = TRUE), 5)
+  expect_equal(
+    GRIM_test(-3.1, 20, return_list = TRUE, min_val = -3, max_val = 3, quiet = TRUE),
+    list(passed = FALSE, values = -3)
+  )
+  expect_equal(GRIM_test(5, 30, m_prec = 1, return_values = TRUE, quiet = TRUE), 5 + (-1:1) / 30)
+  expect_equal(
+    GRIM_test(5, 30, m_prec = 1, return_values = TRUE, min_val = 1, max_val = 5, quiet = TRUE),
+    5 + (-1:0) / 30
+  )
+  expect_equal(
+    GRIM_test(5.83, 50, return_values = TRUE, min_val = 1, max_val = 7, quiet = TRUE),
+    c(5.82, 5.84)
+  )
+
+  expect_error(GRIM_test(3, 20, min_val = 1), "Supply both")
+  expect_error(GRIM_test(3, 20, min_val = 5, max_val = 1))
+  expect_error(GRIM_test(3, 20, min_val = 0.5, max_val = 5))
+})
+
 test_that("GRIMMER works as expected", {
   # Basic pass/fail
   expect_true(GRIMMER_test(5.21, 1.6, 28))
   expect_false(GRIMMER_test(3.44, 2.47, 18))
+
+  # A mean of 3.40 entered without precision is treated as 3.4, with a warning
+  expect_false(GRIMMER_test(3.4, 1.23, 40, m_prec = 2))
+  expect_warning(expect_true(GRIMMER_test(3.4, 1.23, 40)), "ended in zero, set `m_prec`")
+  expect_warning(GRIMMER_test(3.4, 1.23, 40, m_prec = 1), "sample size.*too big.*five items\\)\\.$")
 
   # Fails if underlying GRIM test fails
   expect_warning(
@@ -84,15 +135,15 @@ test_that(".sd_limits calculates ranges correctly", {
     tolerance = 1e-3
   )
   expect_equal(
-    .sd_limits(n_obs = 5, mean = 4.2, min_val = 1, max_val = 7, sd_prec = 2, n_items = 2),
+    .sd_limits(n_obs = 5, mean = 4.2, min_val = 1, max_val = 7, sd_prec = 2, n_items = 2, quiet = TRUE),
     c(0.27, 3.03),
     tolerance = 1e-3
   )
 
   # Edge cases
-  expect_equal(.sd_limits(n_obs = 100, mean = 1, m_prec = 2, min_val = 1, max_val = 7), c(0, 0))
-  expect_equal(.sd_limits(n_obs = 100, mean = 7, m_prec = 2, min_val = 1, max_val = 7), c(0, 0))
-  expect_equal(.sd_limits(n_obs = 10, mean = 5, m_prec = 1, min_val = 5, max_val = 5), c(0, 0))
+  expect_equal(.sd_limits(n_obs = 100, mean = 1, m_prec = 2, min_val = 1, max_val = 7, quiet = TRUE), c(0, 0))
+  expect_equal(.sd_limits(n_obs = 100, mean = 7, m_prec = 2, min_val = 1, max_val = 7, quiet = TRUE), c(0, 0))
+  expect_equal(.sd_limits(n_obs = 10, mean = 5, m_prec = 1, min_val = 5, max_val = 5, quiet = TRUE), c(0, 0))
 
   # Fails if GRIM test fails
   expect_warning(

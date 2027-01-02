@@ -5,12 +5,11 @@
 
 <!-- badges: start -->
 
-[![R-CMD-check](https://github.com/LukasWallrich/rsprite2/workflows/R-CMD-check/badge.svg)](https://github.com/LukasWallrich/rsprite2/actions)
+[![R-CMD-check](https://github.com/LukasWallrich/rsprite2/actions/workflows/document-check-and-covr.yaml/badge.svg)](https://github.com/LukasWallrich/rsprite2/actions)
 [![Codecov test
 coverage](https://codecov.io/gh/LukasWallrich/rsprite2/branch/master/graph/badge.svg)](https://app.codecov.io/gh/LukasWallrich/rsprite2?branch=master)
 [![R
 badge](https://img.shields.io/badge/Build%20with-♥%20and%20R-blue)](https://github.com/LukasWallrich/rsprite2)
-[![R-CMD-check](https://github.com/LukasWallrich/rsprite2/workflows/R-CMD-check/badge.svg)](https://github.com/LukasWallrich/rsprite2/actions)
 <!-- badges: end -->
 
 This package creates possible distributions based on reported sample
@@ -22,12 +21,12 @@ whether sample characteristics such as floor/ceiling effects might
 suggest that findings are spurious.
 
 For that, it implements the SPRITE algorithm proposed by [Heathers et
-al. (2018)](https://peerj.com/preprints/26968/). Much of the code for is
-based on [Nick Brown’s rSPRITE shiny
+al. (2018)](https://doi.org/10.7287/peerj.preprints.26968v1). Much of
+the code is based on [Nick Brown’s rSPRITE shiny
 app](https://github.com/sTeamTraen/rSPRITE), with some extensions. If
 you are just interested in interactive use and do not need these
-extensions (see advanced usage below) that Shiny online app (see
-<https://shiny.ieis.tue.nl/sprite/>) might be better for you.
+extensions (see advanced usage below), [that Shiny online
+app](https://shiny.ieis.tue.nl/sprite/) might be better for you.
 
 The package also includes dedicated functions to run the GRIM and
 GRIMMER tests. `GRIM_test()` checks whether a reported mean based on
@@ -58,6 +57,11 @@ Or you might want to install the development version from GitHub:
 install.packages("remotes")
 remotes::install_github('LukasWallrich/rsprite2')
 ```
+
+Version 0.3.0 corrects errors that could give wrong answers in earlier
+versions. If you used version 0.2.1 or earlier, please check [which
+results are worth
+rechecking](https://lukaswallrich.github.io/rsprite2/news/index.html).
 
 ## Simple example
 

@@ -1,39 +1,38 @@
-# rsprite2 0.2.1.9002
+# rsprite2 0.3.0
 
-## Fixes affecting ordinary use
+This release corrects errors in version 0.2.1 that could give wrong answers in ordinary use. Two kinds of results were not affected in a systematic comparison of both versions: whether positive means pass `GRIM_test()`, and GRIMMER rejections with positive means if the number of observations multiplied by the number of items was at most 10 to the power of the reported decimal places (e.g., up to 100 observations on a single item with means reported to two decimal places).
 
-* Fixed reconstruction with exact endpoint restrictions, singleton response sets, and fully fixed samples. Restriction names now map to unique lattice responses, including decimal names and multi-item scales. Saved parameter objects remain supported.
-* Reconstruction consistently accepts rounding ties, checks the final candidate and all success invariants, and returns the closest observed SD with matching values on failure. Iterations count SD adjustments, so an initial match reports zero. Restricted downward moves now receive the same gap repair as upward moves.
-* Search stopping rules count every attempt and consecutive duplicate correctly, including the final success. Explicit search seeds preserve the caller's RNG state. `dont_test = TRUE` now skips all statistical prechecks while retaining input validation.
-* Clarified the singular result's `values` field and the limits of stochastic reconstruction.
+## Results from version 0.2.1 that are worth rechecking
 
-* Fixed distribution plots to retain complete endpoint bars and show exact response frequencies, including multi-item scales, gaps, and constant distributions. Empty search results now produce a clear plotting diagnostic.
-* Corrected precision inference for negative numbers and scientific notation, including inference from the SD itself in boundary checks. Rounded zero SDs and multi-item constant samples now pass GRIMMER when compatible. Floating-point tolerance also prevents false rejection at sum-of-squares boundaries on ordinary multi-item scales.
-* GRIMMER now consistently honours its return modes and returns compatible SD candidates for the tested interval. Empty candidate vectors always indicate failure. Each compatible mean is also checked against the minimum variance on the response lattice. Added `quiet` controls and clarified that passing this screening test does not prove that a sample exists.
-* Corrected GRIM's nearest reported means, including ties, and avoided enumerating candidates for logical-only GRIM checks.
+* **GRIMMER rejections when several exact means could lie behind the reported mean.** `GRIMMER_test()` considered only one of them, and thus declared possible SDs impossible. This mostly concerns means reported to fewer decimal places than the SD. For example, `GRIMMER_test(mean = 3.4, sd = 1.23, n_obs = 40)` returned `FALSE`, although samples with these statistics exist. (If the mean was reported as 3.40, the rejection was correct. Please set `m_prec = 2` in such cases when rechecking.) It could also happen, though rarely, with equally precise statistics if the number of observations multiplied by the number of items exceeded 10 (means with one decimal place) or 100 (means with two decimal places). `set_parameters()` refused such statistics for the same reason.
+* **Rejections of negative means.** Unless `m_prec` was specified, `GRIM_test()`, `GRIMMER_test()` and `set_parameters()` misread the number of decimal places of negative means and therefore rejected many that are possible.
+* **Histograms.** `plot_distributions()` left out the bars for the lowest and highest scale values and sometimes combined neighbouring responses, so that floor and ceiling effects were hidden. Histograms now show the exact frequency of every response (#5).
+* **Restrictions written with trailing zeros.** A restriction such as `restrictions_exact = list("3.00" = 0)` was silently ignored, so that the returned samples could include excluded responses. Samples could also include excluded responses if the restrictions left only one possible response.
+* **Failures with restrictions.** Requests that excluded or fixed the number of responses at either end of the scale often stopped with an unrelated error, as did all lists with several `restrictions_minimum` in R 4.3 and later (the latter fixed by Lukas Jung). These errors did not indicate that the statistics were impossible.
+* **Lists of possible means.** `GRIM_test(return_values = TRUE)` left out some possible means when there were several.
+* **GRIMMER passes with very small SDs.** Some SDs below the smallest value that integer responses can produce passed when no scale limits were provided, for example `GRIMMER_test(mean = 2.4, sd = 0.3, n_obs = 15)`.
+* **"Error in calculating range of possible standard deviations".** `GRIMMER_test()` with scale limits and `set_parameters()` stopped with this error for some possible statistics, particularly on multi-item scales. They now return a result. SD limits are also correct for means at or very near the scale limits (thanks to Ian Hussey).
 
-## Edge cases and input hardening
+## New features
 
-* Hardened unusual or invalid inputs: rejected missing flags and invalid restriction counts, handled zero requested distributions, made `.equalish()` respect its tolerance, and removed an unused constant.
-* For rarely encountered malformed manual data, invalid distribution vectors and scalar controls now produce clear errors; density plots reject distributions with fewer than two distinct responses.
-* Stabilised SD bounds and GRIMMER calculations for scales with unusually large offsets. Reconstruction also retains numeric restriction targets and compares lattice positions to prevent precision loss on these scales.
-* Tightened validation of finite statistics, positive counts, scalar flags, explicit precisions, and ordered integer scale bounds. Undefined boundary ranges consistently return two numeric missing values when requested. Extremely large arithmetic or candidate enumerations now fail explicitly.
+* `boundary_test()` tests whether an SD is possible given the mean, sample size and scale limits. This was previously only available as part of `GRIMMER_test()`.
+* `GRIM_test()` accepts `min_val` and `max_val`, so that means outside the scale fail (#2).
+* `GRIM_test()` and `GRIMMER_test()` can return a list with the verdict and the compatible values (`return_list = TRUE`), and `GRIMMER_test()` can return the compatible SDs (`return_values = TRUE`). Warnings can be suppressed with `quiet = TRUE`.
+* The warning that a sample is too large for the GRIM test now refers to the number of observations multiplied by the number of items, and also appears when that product is exactly at the limit, for example 100 observations with two decimal places (#1).
 
-## Maintenance
+## Changes that can affect existing code
 
-* Fixed workflow syntax and enabled package checks on pull requests. Documentation is committed only after successful checks on branch pushes. These changes improve release checks and do not alter statistical results.
+* **Means that end in zero now need `m_prec`.** R drops trailing zeros, so that 3.40 is treated as 3.4. Version 0.2.1 tested only the exact mean closest to 3.4 and therefore usually still gave the verdict for 3.40. `GRIMMER_test()` and `set_parameters()` now consider all means that round to 3.4, so that many more impossible SDs pass unless `m_prec = 2` is set. `GRIMMER_test()` warns about this, but `set_parameters()` does not.
+* The same `seed` leads to different samples than in version 0.2.1. Setting a `seed` no longer changes the state of the random number generator outside the function.
+* Halfway values are accepted whichever way they were rounded, both when testing statistics and when searching for samples.
+* `iterations` counts the adjustments made to the SD, so it is 0 if the first candidate fits. Failed searches return the closest sample found, with its own mean and SD.
+* If two possible means are equally close to a mean that fails the GRIM test, `GRIM_test(return_values = TRUE)` returns both.
+* `dont_test = TRUE` in `set_parameters()` now skips all tests of the statistics, including the SD limits.
+* Invalid inputs now lead to clear errors. This includes statistics with more decimal places than the specified precision, scale limits that are not integers, only one of `min_val` and `max_val`, restriction names that do not identify a single response, and more restricted responses than observations.
 
-## Earlier development changes
+## Interpretation
 
-* Changed implementation of `GRIM_test()` to more direct calculation rather than iterative check to increase transparency and efficiency. If requested to return the nearest possible means, the function now also correctly returns two values if there are two equidistant values. (For users wishing to use the original algorithm, it is presently retained as an *unexported* function that can be called with `rsprite2:::GRIM_test_old()`.)
-* Changed implementation of `GRIMMER_test()` to account for the fact that multiple exact means may be compatible with the reported means, if the mean is reported to a lower precision than the standard deviation. The previous version missed some valid SDs in this rare case. Also optimised the implementation of the algorithm to catch special cases explicitly and run a lot faster.
-* Added a `boundary_test()` function that tests whether a standard deviation is within the possible range. This tests was already part of GRIMMER, but is now exported and separately documented for transparency. The underlying function to calculate SD limits now also accounts for various rounding choices for values ending in .5, i.e. up, down or to even, to reduce the risk of false positives, and is vectorised to increase speed.
-
-# rsprite2 0.2.1.9000
-
-* Bug fixed in the boundary test, ensuring that SD limits are calculated correctly even when the mean is on (or very near) the scale limits.
-* Removed potential issue with floating point imprecision in the `GRIMMER_test()` function, which could lead to false positives in some cases.
-
+* The documentation now states what the tests can show. Passing GRIMMER does not prove that a sample with the reported statistics exists, and a failed SPRITE search does not prove that none exists. This applies especially to requests that fix the frequencies of several responses, where the search can miss existing solutions.
 
 # rsprite2 0.2.1
 
